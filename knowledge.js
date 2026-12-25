@@ -70,11 +70,30 @@
   }
 
   async function loadDocuments() {
+    // 列表只取标题、时间和长度，不把全文拉回浏览器
     const result = await client
       .from('knowledge_documents')
-      .select('id,title,content,created_at')
+      .select('id,title,created_at,content_chars')
       .is('deleted_at', null)
       .order('created_at', { ascending: false });
+
+    if (result.error && /content_chars|PGRST204|column/i.test(String(result.error.message || ''))) {
+      // 旧数据库还没有 content_chars 列：退回取全文，保证页面可用
+      const fallback = await client
+        .from('knowledge_documents')
+        .select('id,title,content,created_at')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false });
+      if (fallback.error) {
+        docList.innerHTML = '<p class="empty-small">读取失败：' + window.friendlyError(fallback.error) + '</p>';
+        return;
+      }
+      documents = (fallback.data || []).map(function (d) {
+        return Object.assign({}, d, { content_chars: (d.content || '').length });
+      });
+      renderDocuments();
+      return;
+    }
 
     if (result.error) {
       docList.innerHTML = '<p class="empty-small">读取失败：' + window.friendlyError(result.error) + '</p>';
@@ -108,7 +127,7 @@
       const meta = document.createElement('div');
       meta.className = 'doc-meta';
       const size = document.createElement('span');
-      size.textContent = doc.content.length + ' 字';
+      size.textContent = (doc.content_chars != null ? doc.content_chars : 0) + ' 字';
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'doc-delete';
@@ -244,15 +263,30 @@
   });
 
 
-  document.getElementById('export-docs').addEventListener('click', function () {
+  document.getElementById('export-docs').addEventListener('click', async function () {
+    const button = this;
     if (!documents.length) {
       window.alert('知识库还没有文档。');
+      return;
+    }
+    button.disabled = true;
+    button.textContent = '导出中…';
+    // 导出时再取全文
+    const result = await client
+      .from('knowledge_documents')
+      .select('id,title,content,created_at')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false });
+    button.disabled = false;
+    button.textContent = '导出全部';
+    if (result.error) {
+      window.alert('导出失败：' + window.friendlyError(result.error));
       return;
     }
     const payload = {
       version: 1,
       exportedAt: new Date().toISOString(),
-      documents: documents
+      documents: result.data || []
     };
     downloadFile(JSON.stringify(payload, null, 2), '知识库备份-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json;charset=utf-8');
   });

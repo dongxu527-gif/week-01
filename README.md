@@ -72,3 +72,14 @@ python3 -m http.server 8765
 - 不把学生个人信息、家长电话放进知识库
 - 生成内容必须人工审核后再发给客户
 - 成员离职后，在 Supabase Authentication 里禁用账号
+
+## CI / 监控
+
+- GitHub Actions：`.github/workflows/ci.yml`，每次 push 到 `main` 自动检查 JS 语法、JSON、本地链接
+- Vercel：每次 push 自动部署，部署状态在 GitHub commit 和 Vercel Deployments 可见
+- 手工验收：每周按 `runbook.html` 走一遍“10 分钟演示顺序”
+
+## 已知限制
+
+- 知识库列表需要 `knowledge_documents.content_chars` 字段；没有该字段时页面会自动退回取全文
+- 知识库 PDF/Word 解析暂缓

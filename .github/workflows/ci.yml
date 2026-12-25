@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check JS syntax
+        run: |
+          for f in *.js api/*.js; do
+            [ -f "$f" ] || continue
+            node --check "$f"
+          done
+
+      - name: Check JSON
+        run: |
+          for f in vercel.json; do
+            [ -f "$f" ] && node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))"
+          done
+
+      - name: Check local links
+        run: |
+          node -e "
+          const fs = require('fs');
+          const path = require('path');
+          const pages = fs.readdirSync('.').filter(f => f.endsWith('.html'));
+          const missing = [];
+          for (const page of pages) {
+            const html = fs.readFileSync(page, 'utf8');
+            const urls = [...html.matchAll(/(?:href|src)=\"([^\"]+)\"/g)].map(m => m[1]);
+            for (const url of urls) {
+              if (/^(https?:|#|mailto:|tel:|data:)/.test(url)) continue;
+              const target = url.split('#')[0].split('?')[0];
+              if (target && !fs.existsSync(target)) missing.push(page + ' -> ' + url);
+            }
+          }
+          if (missing.length) { console.error(missing.join('\n')); process.exit(1); }
+          console.log('local links ok, pages: ' + pages.length);
+          "
+
+      - name: Report
+        if: always()
+        run: echo "CI finished for ${{ github.sha }}"

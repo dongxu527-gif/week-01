@@ -39,7 +39,7 @@
       <div>
         <p class="eyebrow">内部知识库</p>
         <h1>投标与制度问答</h1>
-        <p class="lede">把公司简介、资质、制度、案例放进来。提问时先从资料里找依据，再让 AI 回答并标来源。</p>
+        <p class="lede">把公司简介、资质、制度、案例放进来。提问时先从资料里找依据，再让 AI 回答并标来源。涉及学生、家长的个人信息不要放进来。</p>
       </div>
       <div class="head-actions">
         <span id="user-email" class="user-email"></span>
@@ -62,6 +62,7 @@
             <label for="doc-title">文档标题</label>
             <input id="doc-title" type="text" placeholder="例如：公司资质清单" maxlength="60" required>
           </div>
+          <p class="privacy-hint">不要放学生姓名、家长电话、身份证号、人脸照片等个人信息；只放公司制度、资质、案例等公开资料。</p>
           <div class="field">
             <label for="doc-content">文档内容</label>
             <textarea id="doc-content" rows="7" placeholder="把制度、资质、案例或投标素材粘贴到这里。段落之间空一行，检索效果更好。" required></textarea>
@@ -89,6 +90,7 @@
           <div>
             <p class="eyebrow">问答</p>
             <h2>问公司资料</h2>
+            <p class="panel-sub">只根据已录入资料回答；不要录入学生或家长的个人信息。</p>
           </div>
           <span class="chat-hint">只根据知识库回答</span>
         </div>
